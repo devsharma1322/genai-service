@@ -1,0 +1,11 @@
+genai:
+  gemini:
+    api-key: ""
+    model: gemini-2.5-flash
+  internal-auth:
+    token: test-internal-token
+
+logging:
+  level:
+    org.springframework: WARN
+    com.anoncircles: INFO
