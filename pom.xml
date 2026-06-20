@@ -50,6 +50,13 @@
 			<version>8.14.0</version>
 		</dependency>
 
+		<!-- Real Gemini provider (profile-gated; activates when GEMINI_API_KEY is set) -->
+		<dependency>
+			<groupId>com.google.genai</groupId>
+			<artifactId>google-genai</artifactId>
+			<version>1.57.0</version>
+		</dependency>
+
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>

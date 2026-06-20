@@ -2,7 +2,7 @@ package com.anoncircles.genai.service;
 
 import com.anoncircles.genai.prompt.PromptBuilder;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
@@ -22,7 +22,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "genai.gemini.api-key", havingValue = "", matchIfMissing = true)
+@ConditionalOnExpression("'${genai.gemini.api-key:}'.length() == 0")
 public class MockGenaiProvider implements GenaiProvider {
 
     private static final Duration TOKEN_DELAY = Duration.ofMillis(80);
