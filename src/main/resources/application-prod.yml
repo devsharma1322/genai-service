@@ -1,0 +1,30 @@
+# Production overrides for genai-service.
+#
+# Spring picks this up when SPRING_PROFILES_ACTIVE=prod.
+#
+# Strategy:
+#   - INTERNAL_SERVICE_TOKEN carries no default; service fails fast if missing.
+#     Must match the value set on discussions-graph or the X-Internal-Auth
+#     handshake fails 401.
+#   - GEMINI_API_KEY is optional — if blank, MockGenaiProvider activates so
+#     the demo still works without burning Gemini quota. The
+#     @ConditionalOnExpression on each provider switches based on this.
+#   - server.port inherited from base application.yml; honors $PORT in prod.
+genai:
+  internal-auth:
+    token: ${INTERNAL_SERVICE_TOKEN}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+
+logging:
+  level:
+    root: INFO
+    com.anoncircles: INFO
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
