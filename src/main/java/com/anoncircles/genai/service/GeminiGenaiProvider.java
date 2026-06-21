@@ -17,20 +17,26 @@ import reactor.core.scheduler.Schedulers;
 import java.util.List;
 
 /**
- * Real Gemini-backed {@link GenaiProvider}.
- *
- * <p>Currently the <strong>only</strong> wired provider — the conditional
- * gating that previously fell back to {@code MockGenaiProvider} when
- * {@code GEMINI_API_KEY} was blank has been disabled to surface SDK / config
- * problems loudly at startup. To restore dual-provider behaviour, re-add
- * {@code @ConditionalOnExpression("'${genai.gemini.api-key:}'.length() > 0")}
- * here and uncomment the matching annotations on {@code MockGenaiProvider}.
+ * Gemini-backed {@link GenaiProvider} — the sole implementation. There is no
+ * fallback "mock" provider; the service requires {@code GEMINI_API_KEY} to be
+ * set at startup and fails fast if it isn't.
  *
  * <p>Streams tokens from {@code gemini-3.5-flash} (overridable via
  * {@code GEMINI_MODEL}) using the official {@code com.google.genai} SDK.
  * The SDK exposes a blocking {@link ResponseStream} iterator, so calls run
  * on {@link Schedulers#boundedElastic()} and emit each chunk through a Flux —
  * preserving the controller's SSE streaming semantics with no buffering.
+ *
+ * <p>Two streaming quirks are normalised here:
+ * <ul>
+ *   <li>Word-boundary whitespace: Gemini occasionally drops the space
+ *       between two chunks (e.g., {@code "welcoming "} + {@code "space"}
+ *       collapses to {@code "welcomingspace"} when concatenated). We inject
+ *       a single space whenever both sides of the boundary are alphanumeric.</li>
+ *   <li>Hard 300-char cap: even though the prompt requests ≤300 chars, the
+ *       model sometimes overshoots. We truncate during streaming and complete
+ *       the stream early when the cumulative byte count would exceed the cap.</li>
+ * </ul>
  *
  * <p>Upstream failures (network, quota, auth) propagate as {@code Flux.error}
  * so the controller's {@code onErrorResume} branch can emit a single
@@ -50,8 +56,7 @@ public class GeminiGenaiProvider implements GenaiProvider {
             @Value("${genai.gemini.model:gemini-3.5-flash}") String model) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException(
-                    "GEMINI_API_KEY is required — set it in genai-service/.env or as an env var. " +
-                    "(MockGenaiProvider is currently disabled; see GeminiGenaiProvider Javadoc.)");
+                    "GEMINI_API_KEY is required — set it in genai-service/.env or as an env var.");
         }
         this.client = Client.builder().apiKey(apiKey).build();
         this.model = model;
