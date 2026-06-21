@@ -2,8 +2,6 @@ package com.anoncircles.genai.service;
 
 import com.anoncircles.genai.prompt.PromptBuilder;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
-import org.springframework.stereotype.Component;
 import reactor.core.publisher.Flux;
 
 import java.time.Duration;
@@ -13,16 +11,18 @@ import java.util.List;
 /**
  * Templated, no-network description generator.
  *
- * <p>Active when {@code genai.gemini.api-key} is blank (the default). Lets the
- * full SSE + UI streaming path be demoed without paying for tokens. Real
- * Gemini support arrives in a follow-up ticket via a profile-gated provider.
+ * <p><strong>Temporarily disabled</strong> — the {@code @Component} annotation
+ * is commented out so Spring never picks this up. {@link GeminiGenaiProvider}
+ * is now the only candidate bean for {@link GenaiProvider}, which forces any
+ * wiring problem (missing API key, SDK init failure, etc.) to surface as a
+ * loud startup error instead of silently falling back to mock output.
  *
- * <p>Outputs the description in word-sized chunks separated by ~80ms delays
- * so the React textarea visibly fills up, matching real LLM perception.
+ * <p>The class is kept compiled so the conditional-wiring tests still type-check;
+ * re-enable by uncommenting the annotations to restore the dual-provider setup.
  */
 @Slf4j
-@Component
-@ConditionalOnExpression("'${genai.gemini.api-key:}'.length() == 0")
+// @org.springframework.stereotype.Component
+// @org.springframework.boot.autoconfigure.condition.ConditionalOnExpression("'${genai.gemini.api-key:}'.length() == 0")
 public class MockGenaiProvider implements GenaiProvider {
 
     private static final Duration TOKEN_DELAY = Duration.ofMillis(80);

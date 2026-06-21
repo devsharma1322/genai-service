@@ -1,6 +1,6 @@
 genai:
   gemini:
-    api-key: ""
+    api-key: "test-dummy-key-not-real"
     model: gemini-2.5-flash
   internal-auth:
     token: test-internal-token

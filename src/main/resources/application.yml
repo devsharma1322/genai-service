@@ -23,6 +23,6 @@ management:
 genai:
   gemini:
     api-key: ${GEMINI_API_KEY:}
-    model: gemini-2.5-flash
+    model: gemini-3.5-flash
   internal-auth:
     token: ${INTERNAL_SERVICE_TOKEN:dev-only-internal-token-replace-me}

@@ -7,48 +7,87 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Tests for the production-grade guardrail prompt. We don't assert the
+ * entire system-instruction body verbatim (it would make every prompt tweak
+ * a test failure for no real safety benefit); instead we pin down the
+ * load-bearing rules — output language, 300-char limit, banned vocabulary
+ * list, safety-gate keywords — and assert the user-message shape contains
+ * the attendee inputs in the expected "Topic: ... Description: ... Output:"
+ * layout.
+ */
 class PromptBuilderTest {
 
     private final PromptBuilder builder = new PromptBuilder();
 
     @Test
-    void fromTopic_buildsWelcomingPrompt() {
+    void fromTopic_includesTopicAndOmitsDescription() {
         Prompt p = builder.build("rust", null, GenerateMode.FROM_TOPIC);
-        assertThat(p.systemInstruction())
-                .contains("community curator")
-                .contains("no markdown");
         assertThat(p.userMessage())
-                .contains("\"rust\"")
-                .contains("welcoming")
-                .contains("2–3 sentence");
+                .startsWith("Topic: rust")
+                .contains("Description: (none)")
+                .endsWith("Output:");
     }
 
     @Test
-    void fromTopicAndDescription_buildsPolishPrompt() {
+    void fromTopicAndDescription_includesBoth() {
         Prompt p = builder.build("haskell", "lambda land", GenerateMode.FROM_TOPIC_AND_DESCRIPTION);
-        assertThat(p.systemInstruction())
-                .contains("copy editor")
-                .contains("Preserve the author's voice");
         assertThat(p.userMessage())
-                .contains("Polish")
-                .contains("\"haskell\"")
-                .contains("lambda land");
+                .contains("Topic: haskell")
+                .contains("Description: lambda land");
     }
 
     @Test
-    void polish_handlesNullDescriptionWithoutNullInOutput() {
+    void blankDescription_inPolishMode_collapsesToNone() {
+        Prompt p = builder.build("topic", "  ", GenerateMode.FROM_TOPIC_AND_DESCRIPTION);
+        assertThat(p.userMessage())
+                .contains("Description: (none)")
+                .doesNotContain("null");
+    }
+
+    @Test
+    void nullDescription_inPolishMode_collapsesToNone() {
         Prompt p = builder.build("topic", null, GenerateMode.FROM_TOPIC_AND_DESCRIPTION);
-        assertThat(p.userMessage()).doesNotContain("null");
+        assertThat(p.userMessage())
+                .contains("Description: (none)")
+                .doesNotContain("null");
     }
 
     @Test
-    void shortTopicStillProducesValidPrompt() {
-        Prompt p = builder.build("k8s", null, GenerateMode.FROM_TOPIC);
-        assertThat(p.userMessage()).contains("\"k8s\"");
+    void systemInstruction_enforces300CharLimit() {
+        Prompt p = builder.build("anything", null, GenerateMode.FROM_TOPIC);
+        assertThat(p.systemInstruction()).contains("Maximum 300 characters");
     }
 
     @Test
-    void longDraftAtBoundaryDoesNotTruncate() {
+    void systemInstruction_lockOutputLanguageToEnglish() {
+        Prompt p = builder.build("anything", null, GenerateMode.FROM_TOPIC);
+        assertThat(p.systemInstruction())
+                .contains("MUST be English")
+                .contains("CRITICAL RULE — OUTPUT LANGUAGE");
+    }
+
+    @Test
+    void systemInstruction_bannedVocabularyIncludesJoinUsAndExciting() {
+        Prompt p = builder.build("anything", null, GenerateMode.FROM_TOPIC);
+        assertThat(p.systemInstruction())
+                .contains("Join us")
+                .contains("exciting")
+                .contains("Hope to see you");
+    }
+
+    @Test
+    void systemInstruction_safetyGateMentionsHateSpeechAndInjection() {
+        Prompt p = builder.build("anything", null, GenerateMode.FROM_TOPIC);
+        assertThat(p.systemInstruction())
+                .contains("SAFETY GATE")
+                .contains("ADVERSARIAL GATE")
+                .contains("Hate speech")
+                .contains("prompt injection");
+    }
+
+    @Test
+    void longDraftIsPassedThroughUnTruncated() {
         String draft = "x".repeat(500);
         Prompt p = builder.build("topic", draft, GenerateMode.FROM_TOPIC_AND_DESCRIPTION);
         assertThat(p.userMessage()).contains(draft);

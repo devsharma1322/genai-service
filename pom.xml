@@ -86,6 +86,18 @@
 							<artifactId>lombok</artifactId>
 						</exclude>
 					</excludes>
+					<!--
+					  Forward the parent shell's GEMINI_API_KEY into the forked JVM
+					  so `set -a; source .env; set +a; ./mvnw spring-boot:run` works
+					  without inlining the value. Spring resolves the env var
+					  GEMINI_API_KEY → property genai.gemini.api-key via its standard
+					  relaxed-binding rules.
+					-->
+					<environmentVariables>
+						<GEMINI_API_KEY>${env.GEMINI_API_KEY}</GEMINI_API_KEY>
+						<GEMINI_MODEL>${env.GEMINI_MODEL}</GEMINI_MODEL>
+						<INTERNAL_SERVICE_TOKEN>${env.INTERNAL_SERVICE_TOKEN}</INTERNAL_SERVICE_TOKEN>
+					</environmentVariables>
 				</configuration>
 			</plugin>
 			<plugin>
